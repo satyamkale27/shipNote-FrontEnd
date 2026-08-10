@@ -2,6 +2,8 @@
 
 ShipNote is a product changelog platform for teams — write releases in Markdown, publish them publicly, embed a widget, and sync updates from GitHub.
 
+**Frontend repository:** [https://github.com/satyamkale27/shipNote-FrontEnd](https://github.com/satyamkale27/shipNote-FrontEnd)
+
 ## Features
 
 - Create, edit, and publish versioned changelogs per project
