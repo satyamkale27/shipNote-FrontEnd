@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ShipNote Changelog Widget - Vanilla JS</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 20px;
+    }
+  </style>
+</head>
+<body>
+  <h1>My Website</h1>
+  <p>This is my website content. The changelog widget will appear on the side.</p>
+
+  <!-- ShipNote Changelog Widget -->
+  <div id="shipnote-changelog-widget"></div>
+
+  <script>
+    // ShipNote Changelog Widget - Vanilla JavaScript
+    (function() {
+      // Configuration
+      const config = {
+        // Required Settings
+        projectName: 'YOUR_PROJECT_NAME',
+        apiKey: 'YOUR_PUBLIC_API_KEY',
+        primaryColor: '#007bff',
+        position: 'right', // 'left' or 'right'
+        buttonText: 'Updates',
+        title: 'Changelog',
+        
+        // Optional - Custom Styling
+        fontFamily: 'Inter, system-ui, sans-serif',
+        fontSize: '14px',
+        titleFontSize: '22px',
+        backgroundColor: '#ffffff',
+        textColor: '#1a1a1a',
+        borderColor: '#e5e7eb',
+        borderRadius: '12px',
+        width: '400px',
+        buttonFontSize: '14px',
+        
+        // Advanced - Custom CSS
+        customCSS: `
+          .shipnote-widget-button:hover {
+            transform: translateY(-50%) scale(1.05);
+            transition: transform 0.2s;
+          }
+          .shipnote-widget-entry:hover {
+            background-color: #f9fafb;
+            padding: 10px;
+            margin: -10px;
+            border-radius: 8px;
+            transition: all 0.2s;
+          }
+        `
+      };
+
+      // State
+      let isOpen = false;
+      let changelogs = [];
+
+      // Create widget HTML
+      function createWidget() {
+        const container = document.getElementById('shipnote-changelog-widget');
+        
+        // Add custom CSS
+        if (config.customCSS) {
+          const style = document.createElement('style');
+          style.textContent = config.customCSS;
+          document.head.appendChild(style);
+        }
+
+        // Create toggle button
+        const button = document.createElement('button');
+        button.className = 'shipnote-widget-button';
+        button.textContent = config.buttonText;
+        button.style.cssText = `
+          position: fixed;
+          top: 50%;
+          transform: translateY(-50%);
+          ${config.position === 'left' ? 'left: 0;' : 'right: 0;'}
+          background-color: ${config.primaryColor};
+          color: white;
+          padding: 12px 18px;
+          font-weight: bold;
+          cursor: pointer;
+          z-index: 1001;
+          box-shadow: 2px 2px 8px rgba(0,0,0,0.3);
+          border: none;
+          font-family: ${config.fontFamily};
+          font-size: ${config.buttonFontSize};
+          ${config.position === 'left' 
+            ? `border-top-right-radius: ${config.borderRadius}; border-bottom-right-radius: ${config.borderRadius};`
+            : `border-top-left-radius: ${config.borderRadius}; border-bottom-left-radius: ${config.borderRadius};`
+          }
+        `;
+        button.onclick = toggleWidget;
+
+        // Create sidebar
+        const sidebar = document.createElement('aside');
+        sidebar.className = 'shipnote-widget-sidebar';
+        sidebar.style.cssText = `
+          position: fixed;
+          top: 0;
+          ${config.position}: ${isOpen ? '0' : `-${config.width}`};
+          width: ${config.width};
+          height: 100vh;
+          background-color: ${config.backgroundColor};
+          box-shadow: 3px 0 8px rgba(0,0,0,0.3);
+          padding: 20px;
+          box-sizing: border-box;
+          overflow-y: auto;
+          transition: ${config.position} 0.3s ease;
+          z-index: 1000;
+          font-family: ${config.fontFamily};
+        `;
+
+        // Close button
+        const closeButton = document.createElement('button');
+        closeButton.className = 'shipnote-widget-close';
+        closeButton.innerHTML = '× Close';
+        closeButton.style.cssText = `
+          display: inline-block;
+          margin-bottom: 20px;
+          cursor: pointer;
+          color: ${config.primaryColor};
+          font-weight: bold;
+          font-size: 20px;
+          background: none;
+          border: none;
+          padding: 0;
+          font-family: ${config.fontFamily};
+        `;
+        closeButton.onclick = toggleWidget;
+
+        // Title
+        const title = document.createElement('h2');
+        title.className = 'shipnote-widget-title';
+        title.textContent = config.title;
+        title.style.cssText = `
+          margin-top: 0;
+          margin-bottom: 20px;
+          color: ${config.textColor};
+          font-size: ${config.titleFontSize};
+          font-weight: bold;
+          font-family: ${config.fontFamily};
+        `;
+
+        // Entries container
+        const entriesContainer = document.createElement('div');
+        entriesContainer.className = 'shipnote-widget-entries';
+        entriesContainer.id = 'shipnote-widget-entries-container';
+
+        // Footer
+        const footer = document.createElement('div');
+        footer.className = 'shipnote-widget-footer';
+        footer.style.cssText = `
+          margin-top: 30px;
+          padding-top: 20px;
+          border-top: 1px solid ${config.borderColor};
+          text-align: center;
+        `;
+        footer.innerHTML = `
+          <a href="https://shipnote.com" target="_blank" rel="noopener noreferrer" 
+             style="display: flex; align-items: center; justify-content: center; gap: 8px; 
+                    font-size: 12px; color: #666; text-decoration: none; font-family: ${config.fontFamily};">
+            <span>Powered by</span>
+            <img src="/placeholder-logo.svg" alt="ShipNote" width="80" height="18" style="opacity: 0.7" />
+          </a>
+        `;
+
+        // Assemble sidebar
+        sidebar.appendChild(closeButton);
+        sidebar.appendChild(title);
+        sidebar.appendChild(entriesContainer);
+        sidebar.appendChild(footer);
+
+        // Add to DOM
+        container.appendChild(button);
+        container.appendChild(sidebar);
+
+        // Store references
+        window.shipnoteWidget = {
+          button,
+          sidebar,
+          entriesContainer
+        };
+      }
+
+      // Toggle widget
+      function toggleWidget() {
+        isOpen = !isOpen;
+        const sidebar = window.shipnoteWidget.sidebar;
+        const button = window.shipnoteWidget.button;
+        
+        if (isOpen) {
+          sidebar.style[config.position] = '0';
+          button.style.display = 'none';
+        } else {
+          sidebar.style[config.position] = `-${config.width}`;
+          button.style.display = 'block';
+        }
+      }
+
+      // Render changelog entries
+      function renderChangelogs() {
+        const container = window.shipnoteWidget.entriesContainer;
+        container.innerHTML = '';
+
+        changelogs.forEach((changelog, index) => {
+          const entry = document.createElement('div');
+          entry.className = 'shipnote-widget-entry';
+          entry.style.cssText = `
+            margin-bottom: 20px;
+            padding-bottom: 20px;
+            ${index < changelogs.length - 1 ? `border-bottom: 1px solid ${config.borderColor};` : ''}
+          `;
+
+          entry.innerHTML = `
+            <strong class="shipnote-widget-version" style="display: block; font-size: 16px; color: ${config.textColor}; 
+                   margin-bottom: 4px; font-family: ${config.fontFamily};">
+              ${changelog.version}
+            </strong>
+            <small class="shipnote-widget-date" style="color: #666; font-size: 12px; display: block; 
+                   margin-bottom: 8px; font-family: ${config.fontFamily};">
+              ${changelog.date}
+            </small>
+            <p class="shipnote-widget-description" style="margin: 0; font-size: ${config.fontSize}; 
+               color: #444; line-height: 1.5; font-family: ${config.fontFamily};">
+              ${changelog.description}
+            </p>
+          `;
+
+          container.appendChild(entry);
+        });
+      }
+
+      // Fetch changelogs from API
+      async function fetchChangelogs() {
+        try {
+          // Replace with actual API call
+          // const response = await fetch(`https://api.shipnote.com/changelogs/${config.projectName}`, {
+          //   headers: { 'Authorization': `Bearer ${config.apiKey}` }
+          // });
+          // changelogs = await response.json();
+
+          // Mock data for demonstration
+          changelogs = [
+            {
+              version: "Version 2.5.0",
+              date: "February 2025",
+              description: "Major UI overhaul with dark mode support, improved navigation, and faster load times."
+            },
+            {
+              version: "Version 2.4.3",
+              date: "January 2025",
+              description: "Performance improvements: 40% faster page loads, optimized database queries."
+            },
+            {
+              version: "Version 2.4.0",
+              date: "December 2024",
+              description: "New analytics dashboard with real-time data visualization and custom date ranges."
+            }
+          ];
+
+          renderChangelogs();
+        } catch (error) {
+          console.error('Failed to fetch changelogs:', error);
+        }
+      }
+
+      // Initialize widget
+      function init() {
+        createWidget();
+        fetchChangelogs();
+      }
+
+      // Wait for DOM to be ready
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>
+
